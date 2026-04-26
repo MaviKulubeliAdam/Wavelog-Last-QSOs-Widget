@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Wavelog Last QSOs</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #22c55e;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, #1e293b 0%, transparent 45%),
+        radial-gradient(circle at 90% 0%, #052e16 0%, transparent 35%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 14px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(31, 41, 55, 0.95), rgba(17, 24, 39, 0.95));
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 12px 16px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.25);
+    }
+
+    .search-group {
+      display: flex;
+      gap: 8px;
+      flex: 1 1 320px;
+      align-items: center;
+    }
+
+    .search-input {
+      flex: 1 1 auto;
+      min-width: 180px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .search-input::placeholder {
+      color: var(--muted);
+    }
+
+    .search-input:focus {
+      border-color: rgba(34, 197, 94, 0.7);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12);
+    }
+
+    .btn {
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 10px;
+      background: rgba(34, 197, 94, 0.14);
+      color: #dcfce7;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      background: rgba(34, 197, 94, 0.2);
+      border-color: rgba(34, 197, 94, 0.55);
+    }
+
+    .btn.secondary {
+      border-color: rgba(148, 163, 184, 0.35);
+      background: rgba(148, 163, 184, 0.08);
+      color: #e2e8f0;
+    }
+
+    .btn.secondary:hover {
+      background: rgba(148, 163, 184, 0.14);
+      border-color: rgba(148, 163, 184, 0.55);
+    }
+
+    .title {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0.2px;
+      font-weight: 700;
+    }
+
+    .status {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .status.error {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    th {
+      background: rgba(15, 23, 42, 0.65);
+      color: #cbd5e1;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    tr:hover td {
+      background: rgba(34, 197, 94, 0.08);
+    }
+
+    .empty,
+    .loading {
+      padding: 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #bbf7d0;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .country-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .country-flag {
+      width: 24px;
+      height: 16px;
+      border-radius: 3px;
+      object-fit: cover;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(255, 255, 255, 0.1);
+      flex: 0 0 auto;
+    }
+
+    .country-name {
+      white-space: normal;
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 10px; }
+      .title { font-size: 15px; }
+      th, td { font-size: 12px; padding: 9px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1 id="title" class="title">Last 10 QSOs</h1>
+      <p id="status" class="status">Loading...</p>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-group">
+        <input id="call-sign-input" class="search-input" type="text" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="Enter call sign, e.g. TA1ABC">
+        <button id="search-btn" class="btn" type="button">Search</button>
+        <button id="clear-btn" class="btn secondary" type="button">Show All</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <div id="loading" class="loading">Fetching data from Wavelog API...</div>
+      <table id="qso-table" hidden>
+        <thead>
+          <tr>
+            <th>Callsign</th>
+            <th>DXCC Country</th>
+            <th>QSO Date</th>
+            <th>Band</th>
+            <th>Mode</th>
+            <th>RST S/R</th>
+          </tr>
+        </thead>
+        <tbody id="qso-body"></tbody>
+      </table>
+      <div id="empty" class="empty" hidden>No QSO found.</div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+
+    const cfg = {
+      baseUrl: (params.get("wavelog") || "https://YOUR_WAVELOG_DOMAIN").trim(),
+      proxyUrl: (params.get("proxy") || "proxy.php").trim(),
+      title: (params.get("title") || "SP9AQG - Last 10 QSOs").trim(),
+      refreshSec: Number(params.get("refresh") || 0)
+    };
+
+    const fields = [
+      "CALL",
+      "DXCC",
+      "COUNTRY",
+      "QSO_DATE",
+      "TIME_ON",
+      "BAND",
+      "MODE",
+      "SUBMODE",
+      "RST_SENT",
+      "RST_RCVD"
+    ];
+
+    const titleEl = document.getElementById("title");
+    const statusEl = document.getElementById("status");
+    const callSignInput = document.getElementById("call-sign-input");
+    const searchBtn = document.getElementById("search-btn");
+    const clearBtn = document.getElementById("clear-btn");
+    const loadingEl = document.getElementById("loading");
+    const tableEl = document.getElementById("qso-table");
+    const bodyEl = document.getElementById("qso-body");
+    const emptyEl = document.getElementById("empty");
+    const flagCache = new Map();
+    const manualFlagMap = new Map([
+      ["england", { src: "https://flagcdn.com/w40/gb-eng.png", alt: "England", label: "England" }],
+      ["crete", { src: "https://flagcdn.com/w40/gr.png", alt: "Crete", label: "Crete" }],
+      ["scotland", { src: "https://flagcdn.com/w40/gb-sct.png", alt: "Scotland", label: "Scotland" }],
+      ["asiatic russia", { src: "https://flagcdn.com/w40/ru.png", alt: "Russia", label: "Russia" }],
+      ["asiactic russia", { src: "https://flagcdn.com/w40/ru.png", alt: "Russia", label: "Russia" }],
+      ["turkey", { src: "https://flagcdn.com/w40/tr.png", alt: "Türkiye", label: "Türkiye" }],
+      ["russia", { src: "https://flagcdn.com/w40/ru.png", alt: "Russia", label: "Russia" }]
+    ]);
+
+    titleEl.textContent = cfg.title;
+
+    function normalizeBaseUrl(url) {
+      return url
+        .replace(/\/+$/, "")
+        .replace(/\/index\.php$/i, "");
+    }
+
+    function setStatus(msg, isError) {
+      statusEl.textContent = msg;
+      statusEl.classList.toggle("error", Boolean(isError));
+    }
+
+    function escapeHtml(value) {
+      return String(value || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function qsoTimestamp(item) {
+      const d = String(item.QSO_DATE || "").replace(/\D/g, "").padEnd(8, "0").slice(0, 8);
+      const t = String(item.TIME_ON || item.TIME_OFF || "").replace(/\D/g, "").padEnd(6, "0").slice(0, 6);
+      if (d.length !== 8) return 0;
+      const iso = `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T${t.slice(0, 2)}:${t.slice(2, 4)}:${t.slice(4, 6)}Z`;
+      const ms = Date.parse(iso);
+      return Number.isFinite(ms) ? ms : 0;
+    }
+
+    function toDisplayDate(item) {
+      const d = String(item.QSO_DATE || "").replace(/\D/g, "");
+      if (d.length !== 8) return "-";
+      return `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
+    }
+
+    function toDisplayTime(item) {
+      const t = String(item.TIME_ON || item.TIME_OFF || "").replace(/\D/g, "");
+      if (!t) return "-";
+      const padded = t.padEnd(6, "0").slice(0, 6);
+      return `${padded.slice(0, 2)}:${padded.slice(2, 4)}:${padded.slice(4, 6)}`;
+    }
+
+    function normalizeCallsign(value) {
+      return String(value || "").trim().toUpperCase();
+    }
+
+    async function getCountryFlag(countryName) {
+      const key = String(countryName || "").trim().toLowerCase();
+      if (!key || key === "-") return { src: "", alt: "N/A", label: "N/A" };
+
+      if (manualFlagMap.has(key)) {
+        return manualFlagMap.get(key);
+      }
+
+      if (flagCache.has(key)) {
+        return flagCache.get(key);
+      }
+
+      const lookupPromise = (async () => {
+        try {
+          const url = `https://restcountries.com/v3.1/name/${encodeURIComponent(countryName)}?fields=flags,name`;
+          const resp = await fetch(url, { headers: { "Accept": "application/json" } });
+          if (!resp.ok) return { src: "", alt: countryName, label: countryName };
+
+          const data = await parseJsonResponse(resp);
+          if (!Array.isArray(data) || data.length === 0) return { src: "", alt: countryName, label: countryName };
+
+          const exact = data.find((item) => {
+            const common = String(item?.name?.common || "").toLowerCase();
+            const official = String(item?.name?.official || "").toLowerCase();
+            return common === key || official === key;
+          });
+
+          const selected = exact || data[0];
+          const src = String(selected?.flags?.svg || selected?.flags?.png || "");
+          return {
+            src,
+            alt: countryName,
+            label: countryName
+          };
+        } catch (err) {
+          return { src: "", alt: countryName, label: countryName };
+        }
+      })();
+
+      flagCache.set(key, lookupPromise);
+      return lookupPromise;
+    }
+
+    async function parseJsonResponse(resp) {
+      const text = await resp.text();
+      try {
+        return JSON.parse(text);
+      } catch (err) {
+        throw new Error(`API did not return valid JSON. HTTP ${resp.status}.`);
+      }
+    }
+
+    async function tryCandidates(candidates, fn) {
+      const errors = [];
+      for (const candidate of candidates) {
+        try {
+          return await fn(candidate);
+        } catch (err) {
+          const msg = (err && err.message) ? err.message : String(err);
+          errors.push(`${candidate} -> ${msg}`);
+        }
+      }
+      throw new Error(errors.join(" | "));
+    }
+
+    function makeApiCandidates(base, path) {
+      return [
+        `${base}/api/${path}`,
+        `${base}/index.php/api/${path}`
+      ];
+    }
+
+    async function callPostJson(base, path, payload) {
+      const urls = makeApiCandidates(base, path);
+      return tryCandidates(urls, async (url) => {
+        let resp;
+        try {
+          resp = await fetch(url, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json"
+            },
+            body: JSON.stringify(payload)
+          });
+        } catch (err) {
+          throw new Error("Failed to fetch (possible CORS/network/SSL issue)");
+        }
+        if (!resp.ok) {
+          const body = await resp.text().catch(() => "");
+          throw new Error(`HTTP ${resp.status} ${body ? `- ${body.slice(0, 220)}` : ""}`);
+        }
+        return parseJsonResponse(resp);
+      });
+    }
+
+    async function callProxy(action, payload) {
+      if (!cfg.proxyUrl) {
+        throw new Error("Proxy URL is missing");
+      }
+
+      let resp;
+      try {
+        resp = await fetch(cfg.proxyUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({ action, ...payload })
+        });
+      } catch (err) {
+        throw new Error("Failed to fetch proxy (check proxy.php path/server)");
+      }
+
+      if (!resp.ok) {
+        const body = await resp.text().catch(() => "");
+        throw new Error(`Proxy HTTP ${resp.status} ${body ? `- ${body.slice(0, 220)}` : ""}`);
+      }
+
+      return parseJsonResponse(resp);
+    }
+
+    async function fetchStationInfo(base, key) {
+      const urls = [
+        `${base}/api/station_info/${encodeURIComponent(key)}`,
+        `${base}/index.php/api/station_info/${encodeURIComponent(key)}`
+      ];
+
+      return tryCandidates(urls, async (url) => {
+        const resp = await fetch(url, { headers: { "Accept": "application/json" } });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        return parseJsonResponse(resp);
+      });
+    }
+
+    function resolveStationId(stations) {
+      if (!Array.isArray(stations) || stations.length === 0) return "";
+      const active = stations.find((s) => String(s.station_active) === "1");
+      const candidate = active || stations[0];
+      return String(candidate.station_id || "");
+    }
+
+    function extractStationIds(payload) {
+      if (Array.isArray(payload)) {
+        return Array.from(new Set(payload.map((item) => String(item?.station_id || "").trim()).filter(Boolean)));
+      }
+
+      if (payload && typeof payload === "object") {
+        if (Array.isArray(payload.stations)) {
+          return Array.from(new Set(payload.stations.map((item) => String(item?.station_id || "").trim()).filter(Boolean)));
+        }
+
+        if (Array.isArray(payload.data)) {
+          return Array.from(new Set(payload.data.map((item) => String(item?.station_id || "").trim()).filter(Boolean)));
+        }
+      }
+
+      return [];
+    }
+
+    function parseAdif(adifText) {
+      const records = [];
+      if (!adifText || typeof adifText !== "string") return records;
+      const chunks = adifText.split(/<eor>/i);
+
+      for (const chunk of chunks) {
+        const record = {};
+        const regex = /<([A-Za-z0-9_]+):(\d+)(:[^>]*)?>/g;
+        let match;
+
+        while ((match = regex.exec(chunk)) !== null) {
+          const key = match[1].toUpperCase();
+          const len = Number(match[2]) || 0;
+          const valueStart = regex.lastIndex;
+          const value = chunk.slice(valueStart, valueStart + len);
+          record[key] = value;
+          regex.lastIndex = valueStart + len;
+        }
+
+        if (Object.keys(record).length > 0) records.push(record);
+      }
+
+      return records;
+    }
+
+    function extractContacts(payload) {
+      if (Array.isArray(payload)) return payload;
+
+      if (payload && typeof payload === "object") {
+        if (Array.isArray(payload.contacts)) return payload.contacts;
+        if (Array.isArray(payload.qsos)) return payload.qsos;
+        if (Array.isArray(payload.data)) return payload.data;
+        if (Array.isArray(payload.result)) return payload.result;
+
+        for (const value of Object.values(payload)) {
+          if (Array.isArray(value) && value.length && typeof value[0] === "object") {
+            return value;
+          }
+        }
+
+        if (typeof payload.adif === "string") {
+          return parseAdif(payload.adif);
+        }
+      }
+
+      return [];
+    }
+
+    async function renderRows(rows) {
+      const renderedRows = await Promise.all(rows.map(async (qso) => {
+        const mode = qso.SUBMODE ? `${qso.MODE || ""}/${qso.SUBMODE}` : (qso.MODE || "-");
+        const rst = `${qso.RST_SENT || "-"}/${qso.RST_RCVD || "-"}`;
+        const country = qso.COUNTRY || qso.DXCC || "-";
+        const flagInfo = await getCountryFlag(country);
+        const dxccDisplay = flagInfo.src
+          ? `<span class="country-cell"><img class="country-flag" src="${escapeHtml(flagInfo.src)}" alt="${escapeHtml(flagInfo.alt)}" loading="lazy"><span class="country-name">${escapeHtml(flagInfo.label)}</span></span>`
+          : `<span class="country-cell"><span class="country-flag" aria-hidden="true"></span><span class="country-name">${escapeHtml(flagInfo.label)}</span></span>`;
+
+        return `
+          <tr>
+            <td><span class="pill">${escapeHtml(qso.CALL || "-")}</span></td>
+            <td>${dxccDisplay}</td>
+            <td>${escapeHtml(toDisplayDate(qso))}</td>
+            <td>${escapeHtml(qso.BAND || "-")}</td>
+            <td>${escapeHtml(mode)}</td>
+            <td>${escapeHtml(rst)}</td>
+          </tr>`;
+      }));
+
+      bodyEl.innerHTML = renderedRows.join("");
+    }
+
+    async function loadQsos(searchCallsign) {
+      if (!cfg.baseUrl) {
+        throw new Error("Missing required query parameter: wavelog");
+      }
+
+      const base = normalizeBaseUrl(cfg.baseUrl);
+      if (!cfg.proxyUrl) {
+        throw new Error("Proxy mode is required.");
+      }
+
+      const stationResponse = await callProxy("station_info", {
+        wavelog: base
+      });
+
+      const stationIds = extractStationIds(stationResponse);
+      if (!stationIds.length) {
+        throw new Error("No station IDs found for this API key.");
+      }
+
+      const stationLabelMap = new Map();
+      if (Array.isArray(stationResponse)) {
+        for (const station of stationResponse) {
+          const stationId = String(station?.station_id || "").trim();
+          if (stationId) {
+            stationLabelMap.set(stationId, String(station?.station_profile_name || station?.station_callsign || stationId));
+          }
+        }
+      }
+
+      const responses = await Promise.allSettled(stationIds.map(async (stationId) => {
+        const response = await callProxy("get_contacts_adif", {
+          wavelog: base,
+          station_id: stationId,
+          fetchfromid: 0,
+          output_format: "json",
+          fields
+        });
+        return {
+          stationId,
+          stationLabel: stationLabelMap.get(stationId) || stationId,
+          contacts: extractContacts(response).map((item) => ({ ...item, _stationId: stationId }))
+        };
+      }));
+
+      const mergedContacts = [];
+      const failedStations = [];
+
+      for (const entry of responses) {
+        if (entry.status === "fulfilled") {
+          mergedContacts.push(...entry.value.contacts);
+        } else {
+          failedStations.push(entry.reason?.message || "unknown station failure");
+        }
+      }
+
+      const query = normalizeCallsign(searchCallsign);
+      const contacts = mergedContacts
+        .sort((a, b) => qsoTimestamp(b) - qsoTimestamp(a))
+        .filter((item) => {
+          if (!query) return true;
+          return normalizeCallsign(item.CALL) === query;
+        })
+        .slice(0, query ? 50 : 10);
+
+      return {
+        contacts,
+        stationIds,
+        failedStations
+      };
+    }
+
+    async function refresh(searchCallsign) {
+      loadingEl.hidden = false;
+      tableEl.hidden = true;
+      emptyEl.hidden = true;
+      setStatus("Loading...", false);
+
+      try {
+        const query = normalizeCallsign(searchCallsign);
+        const { contacts, stationIds, failedStations } = await loadQsos(query);
+
+        loadingEl.hidden = true;
+
+        if (!contacts.length) {
+          emptyEl.hidden = false;
+          emptyEl.textContent = query ? `${query} için QSO bulunamadı.` : "No QSO found.";
+          setStatus(query ? `${stationIds.length} station | 0 match` : `${stationIds.length} station | 0 QSO`, false);
+          return;
+        }
+
+        await renderRows(contacts);
+        tableEl.hidden = false;
+        const baseMessage = query
+          ? `${stationIds.length} station | ${contacts.length} match`
+          : `${stationIds.length} station | Showing latest ${contacts.length} QSO`;
+        setStatus(failedStations.length ? `${baseMessage} | ${failedStations.length} station failed` : baseMessage, false);
+      } catch (err) {
+        loadingEl.hidden = true;
+        tableEl.hidden = true;
+        emptyEl.hidden = false;
+        emptyEl.textContent = "Could not load data.";
+        setStatus(err.message, true);
+      }
+    }
+
+    searchBtn.addEventListener("click", () => {
+      refresh(callSignInput.value);
+    });
+
+    clearBtn.addEventListener("click", () => {
+      callSignInput.value = "";
+      refresh("");
+    });
+
+    callSignInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        refresh(callSignInput.value);
+      }
+    });
+
+    refresh();
+
+    if (Number.isFinite(cfg.refreshSec) && cfg.refreshSec > 0) {
+      window.setInterval(refresh, cfg.refreshSec * 1000);
+    }
+  </script>
+</body>
+</html>
