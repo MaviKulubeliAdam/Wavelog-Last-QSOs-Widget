@@ -291,6 +291,21 @@
       ["russia", { src: "https://flagcdn.com/w40/ru.png", alt: "Russia", label: "Russia" }]
     ]);
 
+    // Add missing common countries so flags appear immediately
+    manualFlagMap.set('poland', { src: 'https://flagcdn.com/w40/pl.png', alt: 'Poland', label: 'Poland' });
+    manualFlagMap.set('polska', { src: 'https://flagcdn.com/w40/pl.png', alt: 'Poland', label: 'Poland / Polska' });
+
+    manualFlagMap.set('italy', { src: 'https://flagcdn.com/w40/it.png', alt: 'Italy', label: 'Italy' });
+    manualFlagMap.set('italia', { src: 'https://flagcdn.com/w40/it.png', alt: 'Italy', label: 'Italy / Italia' });
+
+    manualFlagMap.set('spain', { src: 'https://flagcdn.com/w40/es.png', alt: 'Spain', label: 'Spain' });
+    manualFlagMap.set('espana', { src: 'https://flagcdn.com/w40/es.png', alt: 'Spain', label: 'Spain / España' });
+    manualFlagMap.set('españa', { src: 'https://flagcdn.com/w40/es.png', alt: 'Spain', label: 'Spain / España' });
+
+    manualFlagMap.set('belgium', { src: 'https://flagcdn.com/w40/be.png', alt: 'Belgium', label: 'Belgium' });
+    manualFlagMap.set('belgique', { src: 'https://flagcdn.com/w40/be.png', alt: 'Belgium', label: 'Belgium / Belgique' });
+    manualFlagMap.set('belgie', { src: 'https://flagcdn.com/w40/be.png', alt: 'Belgium', label: 'Belgium / België' });
+
     titleEl.textContent = cfg.title;
 
     function normalizeBaseUrl(url) {

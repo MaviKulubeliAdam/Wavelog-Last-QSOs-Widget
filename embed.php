@@ -152,6 +152,21 @@ function get_country_flag_info(string $countryName): array
     'netherlands' => ['src' => 'https://flagcdn.com/w40/nl.png', 'label' => 'Netherlands']
   ];
 
+  // Add common country variants to avoid missing flags (Poland, Italy, Spain, Belgium)
+  $manualMap['poland'] = ['src' => 'https://flagcdn.com/w40/pl.png', 'label' => 'Poland'];
+  $manualMap['polska'] = ['src' => 'https://flagcdn.com/w40/pl.png', 'label' => 'Poland / Polska'];
+
+  $manualMap['italy'] = ['src' => 'https://flagcdn.com/w40/it.png', 'label' => 'Italy'];
+  $manualMap['italia'] = ['src' => 'https://flagcdn.com/w40/it.png', 'label' => 'Italy / Italia'];
+
+  $manualMap['spain'] = ['src' => 'https://flagcdn.com/w40/es.png', 'label' => 'Spain'];
+  $manualMap['espana'] = ['src' => 'https://flagcdn.com/w40/es.png', 'label' => 'Spain / España'];
+  $manualMap['españa'] = ['src' => 'https://flagcdn.com/w40/es.png', 'label' => 'Spain / España'];
+
+  $manualMap['belgium'] = ['src' => 'https://flagcdn.com/w40/be.png', 'label' => 'Belgium'];
+  $manualMap['belgique'] = ['src' => 'https://flagcdn.com/w40/be.png', 'label' => 'Belgium / Belgique'];
+  $manualMap['belgie'] = ['src' => 'https://flagcdn.com/w40/be.png', 'label' => 'Belgium / België'];
+
   if (isset($manualMap[$key])) {
     return $manualMap[$key];
   }
